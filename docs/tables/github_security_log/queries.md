@@ -66,7 +66,7 @@ order by
 folder: Authentication
 ```
 
-## Access Token Examples
+## Personal Access Token Examples
 
 ### Personal Access Token Creation
 
@@ -88,7 +88,7 @@ order by
 ```
 
 ```yaml
-folder: Access Tokens
+folder: Personal Access Token
 ```
 
 ### Personal Access Token Usage
@@ -111,53 +111,7 @@ order by
 ```
 
 ```yaml
-folder: Access Tokens
-```
-
-### OAuth Application Authorizations
-
-Monitor OAuth application authorization events.
-
-```sql
-select
-  timestamp,
-  action,
-  actor,
-  oauth_application_name,
-  oauth_application_id
-from
-  github_security_log
-where
-  action like 'oauth_authorization.%'
-order by
-  timestamp desc;
-```
-
-```yaml
-folder: Access Tokens
-```
-
-### Token Regeneration Events
-
-Track when authentication tokens were regenerated.
-
-```sql
-select
-  timestamp,
-  action,
-  actor,
-  token_id,
-  tp_source_ip
-from
-  github_security_log
-where
-  action like '%regenerate%'
-order by
-  timestamp desc;
-```
-
-```yaml
-folder: Access Tokens
+folder: Personal Access Token
 ```
 
 ### Repository-Specific Token Access
@@ -182,7 +136,7 @@ order by
 ```
 
 ```yaml
-folder: Access Tokens
+folder: Personal Access Token
 ```
 
 ### Token Permission Changes
@@ -209,7 +163,55 @@ order by
 ```
 
 ```yaml
-folder: Access Tokens
+folder: Personal Access Token
+```
+
+## Access Token Examples
+
+### OAuth Application Authorizations
+
+Monitor OAuth application authorization events.
+
+```sql
+select
+  timestamp,
+  action,
+  actor,
+  oauth_application_name,
+  oauth_application_id
+from
+  github_security_log
+where
+  action like 'oauth_authorization.%'
+order by
+  timestamp desc;
+```
+
+```yaml
+folder: Access Token
+```
+
+### Token Regeneration Events
+
+Track when authentication tokens were regenerated.
+
+```sql
+select
+  timestamp,
+  action,
+  actor,
+  token_id,
+  tp_source_ip
+from
+  github_security_log
+where
+  action like '%regenerate%'
+order by
+  timestamp desc;
+```
+
+```yaml
+folder: Access Token
 ```
 
 ## SSH Key Management
@@ -234,7 +236,7 @@ order by
 ```
 
 ```yaml
-folder: SSH Keys
+folder: SSH Key
 ```
 
 ### Git Signing SSH Key Events
@@ -256,7 +258,7 @@ order by
 ```
 
 ```yaml
-folder: SSH Keys
+folder: SSH Key
 ```
 
 ### SSH Key Verification Events
@@ -279,7 +281,7 @@ order by
 ```
 
 ```yaml
-folder: SSH Keys
+folder: SSH Key
 ```
 
 ## Device and Security Management
@@ -393,7 +395,7 @@ order by
 ```
 
 ```yaml
-folder: Account Management
+folder: Account
 ```
 
 ### Password Changes
@@ -415,7 +417,7 @@ order by
 ```
 
 ```yaml
-folder: Account Management
+folder: Account
 ```
 
 ### Profile Picture Updates
@@ -436,7 +438,7 @@ order by
 ```
 
 ```yaml
-folder: Account Management
+folder: Account
 ```
 
 ## Suspicious Activity Detection
