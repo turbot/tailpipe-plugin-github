@@ -1,14 +1,37 @@
 {
+  "warm": "go mod download",
+  "warmProbe": "go.sum",
+  "platforms": ["darwin", "linux"],
+  "tools": ["go"],
   "secrets": {},
+  "releasePr": {
+    "workflow": "shipyard-release.yml",
+    "base": "main",
+    "via": "router",
+    "autoMerge": true
+  },
+  "releasePrep": { "via": "router" },
+  "merge": {
+    "personPaths": [
+      ".github/**",
+      ".claude/**",
+      "CLAUDE.md",
+      ".epics/*/epic.md",
+      ".epics/*/decisions.md",
+      ".epics/*/design/**",
+      ".goreleaser.yml"
+    ]
+  },
   "chores": {
     "security-audit": {
-      "off": true
+      "when": "tue week 3",
+      "areas": [
+        "audit log export parsing: JSON line decoding, unescaping and field mapping of untrusted entries (tables/audit_log)",
+        "security log export parsing: JSON line decoding, unescaping and field mapping of untrusted entries (tables/security_log)",
+        "plugin entry point, metadata mode and table registration (main.go)",
+        "release build of the cgo plugin binary for each platform (.goreleaser.yml)"
+      ]
     },
-    "secret-scan": {
-      "off": true
-    },
-    "dependencies": {
-      "off": true
-    }
+    "secret-scan": { "off": true }
   }
 }
