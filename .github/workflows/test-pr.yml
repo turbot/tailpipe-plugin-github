@@ -46,10 +46,30 @@ jobs:
           version: v2.15.0
           args: --timeout=20m
 
+  # Builds the release binaries from .goreleaser.yml, the same way the release does, and fails when a Linux one is not
+  # statically linked or was built with a Go version other than the `toolchain` line of go.mod. It reads the binaries and
+  # never runs them, so the arm64 one is checked on this amd64 runner.
+  static-binary:
+    name: static binaries on the pinned Go
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: "~> v2"
+          args: build --snapshot --clean --timeout=30m
+      - run: .github/scripts/check-static-binary.sh dist
+
   test-pr:
     name: test-pr
     if: always()
-    needs: [test, lint]
+    needs: [test, lint, static-binary]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

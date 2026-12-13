@@ -1,5 +1,7 @@
-# This is an example goreleaser.yaml file with some sane defaults.
-# Make sure to check the documentation at http://goreleaser.com
+# The plugin is pure Go: every build runs with cgo off, so a Linux binary is statically linked and runs on any Linux
+# whatever its glibc. Every build runs with the exact Go version go.mod pins in its `toolchain` line (GOTOOLCHAIN below
+# must say the same), never one the runner's own Go happens to be. .github/scripts/check-static-binary.sh fails a pull
+# request when a binary built from this file is not static or reports another Go version.
 before:
   hooks:
     - go mod tidy
@@ -11,8 +13,8 @@ builds:
     goarch:
       - amd64
     env:
-      - CC=o64-clang
-      - CXX=o64-clang++
+      - CGO_ENABLED=0
+      - GOTOOLCHAIN=go1.26.12
     flags:
       - -tags=netgo
     ldflags:
@@ -25,8 +27,8 @@ builds:
     goarch:
       - arm64
     env:
-      - CC=oa64-clang
-      - CXX=oa64-clang++
+      - CGO_ENABLED=0
+      - GOTOOLCHAIN=go1.26.12
     flags:
       - -tags=netgo
     ldflags:
@@ -39,8 +41,8 @@ builds:
     goarch:
       - arm64
     env:
-      - CC=aarch64-linux-gnu-gcc
-      - CXX=aarch64-linux-gnu-g++
+      - CGO_ENABLED=0
+      - GOTOOLCHAIN=go1.26.12
     flags:
       - -tags=netgo
     ldflags:
@@ -53,8 +55,8 @@ builds:
     goarch:
       - amd64
     env:
-      - CC=x86_64-linux-gnu-gcc
-      - CXX=x86_64-linux-gnu-g++
+      - CGO_ENABLED=0
+      - GOTOOLCHAIN=go1.26.12
     flags:
       - -tags=netgo
     ldflags:
