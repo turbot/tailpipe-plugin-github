@@ -1,11 +1,11 @@
 # What a change to the Tailpipe GitHub plugin must run and show before an agent's PR counts as done.
 #
 # Left out on purpose:
-# - `GOOS=linux` on lint, which some Go repos set: the plugin links DuckDB through cgo, and a cross
-#   build cannot compile it, so lint would fail to type-check.
+# - `GOOS=linux` on lint, which some Go repos set: the plugin is pure Go now, so it would work, but nothing
+#   in a Linux-only type-check is worth a second lint run.
 # - Collecting real GitHub logs: the plugin reads exported GitHub audit and security log files
-#   (JSON lines, from a `file` source) and calls no GitHub API. The repo has no Go tests yet, so
-#   `unit` passes with no test files today; it runs each test a change adds, and those are the proof.
+#   (JSON lines, from a `file` source) and calls no GitHub API. The repo's one Go test is the SDK's
+#   conformance check (github/plugin_test.go); `unit` runs it and each test a change adds, and those are the proof.
 
 ci_is_proof: false
 

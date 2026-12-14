@@ -3,6 +3,7 @@
 # with the plugin's own GITHUB_TOKEN and `packages: write`, because each GHCR package is linked to its repo. It passes no secret:
 # the shared workflow uses only the job's own GITHUB_TOKEN, which a called workflow always gets.
 # The shared workflow is pinned to a commit of turbot/steampipe-workflows, not `@main`, so the key-free publish runs reviewed code.
+# The plugin is pure Go, so it builds with cgo off (`useCgo: false`) and its Linux binaries are static; .goreleaser.yml pins the Go version.
 name: Build and Deploy OCI Image
 
 on:
@@ -20,4 +21,4 @@ jobs:
     with:
       releaseTimeout: 60m
       pipeling: tailpipe
-      useCgo: true
+      useCgo: false
