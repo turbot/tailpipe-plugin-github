@@ -1,3 +1,13 @@
+## [0.6.0] - 2026-12-15
+
+### Security
+
+- Updates eight Go libraries, including grpc, go-git and pgx, to versions that fix known security issues. (#45)
+
+### Improvements
+
+- Linux binaries are now statically linked, so the plugin runs on any Linux whatever its glibc, including Rocky Linux 8 and Amazon Linux 2023. (#50)
+
 ## v0.5.1 [2025-09-23]
 
 _Bug fixes_
