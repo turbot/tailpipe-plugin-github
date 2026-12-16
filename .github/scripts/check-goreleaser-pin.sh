@@ -78,7 +78,8 @@ awk -v pin="$pin" -v cfg="$cfg" '
     text = line; sub(/[[:space:]]+#.*$/, "", text)
     # A YAML alias or merge key pulls in text from elsewhere that this line-by-line read cannot follow: it could set
     # GOTOOLCHAIN, so it fails as unreadable rather than passing unread.
-    if (text ~ /(^[[:space:]]*-|:)[[:space:]]+\*[^[:space:]]+$/ || text ~ /^[[:space:]]*(-[[:space:]]+)?<<[[:space:]]*:/) {
+    # An alias is an unquoted `*name` after a space, `[`, `{` or `,`, in block or flow style alike.
+    if (text ~ /(^|[[:space:][{,])\*[A-Za-z0-9_.-]/ || text ~ /(^|[[:space:]{,-])<<[[:space:]]*:/) {
       sub(/^[[:space:]]*/, "", text); nunread++; unread[nunread] = text; next
     }
     if (text !~ /GOTOOLCHAIN/) next

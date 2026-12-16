@@ -241,6 +241,40 @@ builds:
         <<: *base
 YML
 
+run "an alias in a flow-style override fails rather than passing unread" fail "build a has a GOTOOLCHAIN the check cannot read (- { goos: linux, env: *bad })" <<'YML'
+x-bad: &bad
+  - GOTOOLCHAIN=local
+builds:
+  - id: a
+    env:
+      - GOTOOLCHAIN=go1.26.12
+    overrides:
+      - { goos: linux, env: *bad }
+YML
+
+run "an alias inside a flow list fails rather than passing unread" fail "build a has a GOTOOLCHAIN the check cannot read (env: [CGO_ENABLED=0, *tc])" <<'YML'
+x-tc: &tc GOTOOLCHAIN=local
+builds:
+  - id: a
+    env:
+      - GOTOOLCHAIN=go1.26.12
+    overrides:
+      - goos: linux
+        env: [CGO_ENABLED=0, *tc]
+YML
+
+run "a tagged alias fails rather than passing unread" fail "build a has a GOTOOLCHAIN the check cannot read (env: !!seq *bad)" <<'YML'
+x-bad: &bad
+  - GOTOOLCHAIN=local
+builds:
+  - id: a
+    env:
+      - GOTOOLCHAIN=go1.26.12
+    overrides:
+      - goos: linux
+        env: !!seq *bad
+YML
+
 run "a list at column 0 under builds" pass "" <<'YML'
 builds:
 - id: a
