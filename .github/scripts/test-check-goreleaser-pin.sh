@@ -324,6 +324,18 @@ builds:
       - {goos: linux, note: 'say "hi', env: *bad, x: "y"}
 YML
 
+# shellcheck disable=SC2016  # the $ is part of the anchor name, not an expansion
+run "an alias of an anchor named with other characters fails" fail 'build a has a GOTOOLCHAIN the check cannot read (env: [*$tc])' <<'YML'
+x-tc: [&$tc GOTOOLCHAIN=local]
+builds:
+  - id: a
+    env:
+      - GOTOOLCHAIN=go1.26.12
+    overrides:
+      - goos: linux
+        env: [*$tc]
+YML
+
 run "a list at column 0 under builds" pass "" <<'YML'
 builds:
 - id: a

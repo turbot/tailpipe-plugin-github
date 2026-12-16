@@ -30,7 +30,7 @@ awk -v pin="$pin" -v cfg="$cfg" '
       rest = s
       while ((i = index(rest, "*" a)) > 0) {
         nxt = substr(rest, i + length(a) + 1, 1)
-        if (nxt !~ /[A-Za-z0-9_.\/-]/) return 1
+        if (nxt == "" || nxt == "]" || nxt ~ /[[:space:],{}]/) return 1
         rest = substr(rest, i + 1)
       }
     }
@@ -55,7 +55,12 @@ awk -v pin="$pin" -v cfg="$cfg" '
   # First pass: collect every anchor name (`&name`) the file defines, so the second pass knows what an alias can be.
   NR == FNR {
     l = $0
-    while (match(l, /&[A-Za-z0-9_.\/-]+/)) { anchors[substr(l, RSTART + 1, RLENGTH - 1)] = 1; l = substr(l, RSTART + RLENGTH) }
+    # a name runs to a space or a flow indicator, as in YAML; over-collecting only risks a false fail, never a pass
+    while (match(l, /&[^[:space:],{}]+/)) {
+      a = substr(l, RSTART + 1, RLENGTH - 1); l = substr(l, RSTART + RLENGTH)
+      sub(/\].*$/, "", a)
+      if (a != "") anchors[a] = 1
+    }
     next
   }
   /^builds:[[:space:]]*(#.*)?$/ { insec = 1; next }
