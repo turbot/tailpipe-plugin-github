@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests check-goreleaser-pin.sh against small .goreleaser.yml files: the pin set in every build passes; a missing line, another
-# version, an unreadable env or no builds fails with a message naming the pin.
+# version in a build's env or its overrides, an unreadable env or no builds fails with a message naming the pin.
 #
 # Usage: .github/scripts/test-check-goreleaser-pin.sh
 set -euo pipefail
@@ -135,6 +135,66 @@ builds:
       - goos: linux
         env:
           - CC=gcc
+YML
+
+run "an override setting GOTOOLCHAIN=local fails" fail "build a sets GOTOOLCHAIN=local under overrides, not the go.mod pin GOTOOLCHAIN=go1.26.12" <<'YML'
+builds:
+  - id: a
+    env:
+      - CGO_ENABLED=0
+      - GOTOOLCHAIN=go1.26.12
+    overrides:
+      - goos: linux
+        goarch: amd64
+        env:
+          - GOTOOLCHAIN=local
+YML
+
+run "an override naming another version fails" fail "build a sets GOTOOLCHAIN=go1.26.10 under overrides" <<'YML'
+builds:
+  - id: a
+    env:
+      - GOTOOLCHAIN=go1.26.12
+    overrides:
+      - goos: linux
+        env:
+          - CC=gcc
+          - "GOTOOLCHAIN=go1.26.10"  # stale
+YML
+
+run "an override repeating the pin passes" pass "" <<'YML'
+builds:
+  - id: a
+    env:
+      - GOTOOLCHAIN=go1.26.12
+    overrides:
+      - goos: linux
+        env:
+          - GOTOOLCHAIN=go1.26.12
+YML
+
+run "an override env written inline fails rather than passing unread" fail "build a has a GOTOOLCHAIN the check cannot read (env: [GOTOOLCHAIN=local])" <<'YML'
+builds:
+  - id: a
+    env:
+      - GOTOOLCHAIN=go1.26.12
+    overrides:
+      - goos: linux
+        env: [GOTOOLCHAIN=local]
+YML
+
+run "a column 0 override setting GOTOOLCHAIN=local fails" fail "build b sets GOTOOLCHAIN=local under overrides" <<'YML'
+builds:
+- id: a
+  env:
+  - GOTOOLCHAIN=go1.26.12
+- id: b
+  env:
+  - GOTOOLCHAIN=go1.26.12
+  overrides:
+  - goos: linux
+    env:
+    - GOTOOLCHAIN=local
 YML
 
 run "a list at column 0 under builds" pass "" <<'YML'

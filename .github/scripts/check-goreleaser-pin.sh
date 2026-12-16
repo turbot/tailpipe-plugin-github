@@ -7,8 +7,10 @@
 # older Go and only a build's GOTOOLCHAIN line switches it to the pin. So a build with no GOTOOLCHAIN line, or one naming
 # another version, passes a plain build on the runner and still ships a binary on the wrong Go. This reads the file as text:
 # a build whose own env it cannot read as `- GOTOOLCHAIN=<pin>` list lines fails too, never passes unread. A GOTOOLCHAIN
-# under a build's `overrides:` sets one target only, so it does not count for the build. The builds list must be indented
-# under `builds:` or start at column 0; both read the same.
+# under a build's `overrides:` sets one target only, so it does not count as the build's pin; but goreleaser appends an
+# override's env after the build's, so it wins for that target, and it must name the pin too. Any other GOTOOLCHAIN in a
+# build that is not a `- GOTOOLCHAIN=<v>` list line fails as unreadable. The builds list must be indented under `builds:`
+# or start at column 0; both read the same.
 set -euo pipefail
 
 cfg=${1:-.goreleaser.yml}
@@ -26,8 +28,13 @@ awk -v pin="$pin" -v cfg="$cfg" '
     if (found == 0) {
       printf "%s: build %s sets no GOTOOLCHAIN: add `- GOTOOLCHAIN=%s` to its env, or the release builds with the runner'"'"'s older Go instead of the go.mod pin\n", cfg, name, pin > "/dev/stderr"
       bad = 1
-    } else if (wrong != "") {
-      printf "%s: build %s sets %s, not the go.mod pin GOTOOLCHAIN=%s\n", cfg, name, wrong, pin > "/dev/stderr"
+    }
+    for (i = 1; i <= nwrong; i++) {
+      printf "%s: build %s sets %s%s, not the go.mod pin GOTOOLCHAIN=%s\n", cfg, name, wrongv[i], wrongat[i], pin > "/dev/stderr"
+      bad = 1
+    }
+    for (i = 1; i <= nunread; i++) {
+      printf "%s: build %s has a GOTOOLCHAIN the check cannot read (%s): write it as a `- GOTOOLCHAIN=%s` list line\n", cfg, name, unread[i], pin > "/dev/stderr"
       bad = 1
     }
     inbuild = 0
@@ -44,7 +51,7 @@ awk -v pin="$pin" -v cfg="$cfg" '
       finish()
       listindent = indent
       builds++
-      inbuild = 1; found = 0; wrong = ""; name = "#" builds; keyindent = ""; curkey = ""
+      inbuild = 1; found = 0; nwrong = 0; nunread = 0; name = "#" builds; keyindent = ""; curkey = ""
       # the build'"'"'s own keys start where the text after its dash starts: read the item as if the dash were a space
       sub(/-/, " ", line)
       if (line ~ /^[[:space:]]*$/) next
@@ -63,13 +70,18 @@ awk -v pin="$pin" -v cfg="$cfg" '
         if (v != "") name = v
       }
     }
-    if (curkey == "env" && line ~ /^[[:space:]]*-[[:space:]]/) {
-      if (envindent == "") envindent = indent
-      if (indent == envindent && line ~ /^[[:space:]]*-[[:space:]]*["'"'"']?GOTOOLCHAIN=/) {
-        found++
-        v = line; sub(/^[[:space:]]*-[[:space:]]*["'"'"']?/, "", v); sub(/["'"'"']?[[:space:]]*(#.*)?$/, "", v)
-        if (v != "GOTOOLCHAIN=" pin) wrong = v
-      }
+    if (curkey == "env" && line ~ /^[[:space:]]*-[[:space:]]/ && envindent == "") envindent = indent
+    # Every GOTOOLCHAIN in the build must name the pin, wherever it sits: one under `overrides:` sets the Go of the targets
+    # that override covers. Only one in the build'"'"'s own env list counts as the build'"'"'s pin.
+    text = line; sub(/[[:space:]]+#.*$/, "", text)
+    if (text !~ /GOTOOLCHAIN/) next
+    if (text ~ /^[[:space:]]*-[[:space:]]*["'"'"']?GOTOOLCHAIN=/) {
+      v = text; sub(/^[[:space:]]*-[[:space:]]*["'"'"']?/, "", v); sub(/["'"'"']?[[:space:]]*$/, "", v)
+      own = (curkey == "env" && indent == envindent)
+      if (own) found++
+      if (v != "GOTOOLCHAIN=" pin) { nwrong++; wrongv[nwrong] = v; wrongat[nwrong] = own ? "" : " under " curkey }
+    } else {
+      sub(/^[[:space:]]*/, "", text); nunread++; unread[nunread] = text
     }
   }
   END {
