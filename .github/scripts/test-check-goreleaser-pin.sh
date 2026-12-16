@@ -197,6 +197,50 @@ builds:
     - GOTOOLCHAIN=local
 YML
 
+run "a build item opened by a bare dash still counts as a build" fail "build a sets no GOTOOLCHAIN" <<'YML'
+builds:
+  - id: a
+    goos:
+      - linux
+  -
+    id: b
+    env:
+      - GOTOOLCHAIN=go1.26.12
+YML
+
+run "a bare-dash build item with the pin passes" pass "" <<'YML'
+builds:
+  -
+    id: a
+    env:
+      - GOTOOLCHAIN=go1.26.12
+YML
+
+run "an override env pulled in by an alias fails rather than passing unread" fail "build a has a GOTOOLCHAIN the check cannot read (env: *bad)" <<'YML'
+x-bad: &bad
+  - GOTOOLCHAIN=local
+builds:
+  - id: a
+    env:
+      - GOTOOLCHAIN=go1.26.12
+    overrides:
+      - goos: linux
+        env: *bad
+YML
+
+run "a merge key inside a build fails rather than passing unread" fail "build a has a GOTOOLCHAIN the check cannot read (<<: *base)" <<'YML'
+x-base: &base
+  env:
+    - GOTOOLCHAIN=local
+builds:
+  - id: a
+    env:
+      - GOTOOLCHAIN=go1.26.12
+    overrides:
+      - goos: linux
+        <<: *base
+YML
+
 run "a list at column 0 under builds" pass "" <<'YML'
 builds:
 - id: a

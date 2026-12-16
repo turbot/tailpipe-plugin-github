@@ -9,8 +9,9 @@
 # a build whose own env it cannot read as `- GOTOOLCHAIN=<pin>` list lines fails too, never passes unread. A GOTOOLCHAIN
 # under a build's `overrides:` sets one target only, so it does not count as the build's pin; but goreleaser appends an
 # override's env after the build's, so it wins for that target, and it must name the pin too. Any other GOTOOLCHAIN in a
-# build that is not a `- GOTOOLCHAIN=<v>` list line fails as unreadable. The builds list must be indented under `builds:`
-# or start at column 0; both read the same.
+# build that is not a `- GOTOOLCHAIN=<v>` list line fails as unreadable, as does a YAML alias or merge key inside a build
+# (it pulls in text the check cannot follow). The builds list must be indented under `builds:` or start at column 0; both
+# read the same.
 set -euo pipefail
 
 cfg=${1:-.goreleaser.yml}
@@ -47,7 +48,8 @@ awk -v pin="$pin" -v cfg="$cfg" '
     line = $0
     match(line, /^[[:space:]]*/)
     indent = RLENGTH
-    if (line ~ /^[[:space:]]*-[[:space:]]/ && (listindent == "" || indent == listindent)) {
+    # a build item starts with a dash at the list'"'"'s indent, alone on its line or followed by the build'"'"'s first key
+    if (line ~ /^[[:space:]]*-([[:space:]]|$)/ && (listindent == "" || indent == listindent)) {
       finish()
       listindent = indent
       builds++
@@ -74,6 +76,11 @@ awk -v pin="$pin" -v cfg="$cfg" '
     # Every GOTOOLCHAIN in the build must name the pin, wherever it sits: one under `overrides:` sets the Go of the targets
     # that override covers. Only one in the build'"'"'s own env list counts as the build'"'"'s pin.
     text = line; sub(/[[:space:]]+#.*$/, "", text)
+    # A YAML alias or merge key pulls in text from elsewhere that this line-by-line read cannot follow: it could set
+    # GOTOOLCHAIN, so it fails as unreadable rather than passing unread.
+    if (text ~ /(^[[:space:]]*-|:)[[:space:]]+\*[^[:space:]]+$/ || text ~ /^[[:space:]]*(-[[:space:]]+)?<<[[:space:]]*:/) {
+      sub(/^[[:space:]]*/, "", text); nunread++; unread[nunread] = text; next
+    }
     if (text !~ /GOTOOLCHAIN/) next
     if (text ~ /^[[:space:]]*-[[:space:]]*["'"'"']?GOTOOLCHAIN=/) {
       v = text; sub(/^[[:space:]]*-[[:space:]]*["'"'"']?/, "", v); sub(/["'"'"']?[[:space:]]*$/, "", v)
