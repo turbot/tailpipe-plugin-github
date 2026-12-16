@@ -111,6 +111,52 @@ builds:
     env: [CGO_ENABLED=0, GOTOOLCHAIN=go1.26.12]
 YML
 
+run "a pin only under overrides does not cover the build" fail "build a sets no GOTOOLCHAIN" <<'YML'
+builds:
+  - id: a
+    goos:
+      - linux
+      - darwin
+    env:
+      - CGO_ENABLED=0
+    overrides:
+      - goos: linux
+        goarch: amd64
+        env:
+          - GOTOOLCHAIN=go1.26.12
+YML
+
+run "a pin in env passes beside overrides" pass "" <<'YML'
+builds:
+  - id: a
+    env:
+      - GOTOOLCHAIN=go1.26.12
+    overrides:
+      - goos: linux
+        env:
+          - CC=gcc
+YML
+
+run "a list at column 0 under builds" pass "" <<'YML'
+builds:
+- id: a
+  env:
+  - GOTOOLCHAIN=go1.26.12
+- id: b
+  env:
+  - GOTOOLCHAIN=go1.26.12
+YML
+
+run "a column 0 list missing the pin in one build" fail "build b sets no GOTOOLCHAIN" <<'YML'
+builds:
+- id: a
+  env:
+  - GOTOOLCHAIN=go1.26.12
+- id: b
+  env:
+  - CGO_ENABLED=0
+YML
+
 run "no builds" fail "no builds found" <<'YML'
 archives:
   - format: gz
