@@ -3,9 +3,9 @@
 #
 # Usage: .github/scripts/check-static-binary.sh [dist-dir]   (dist-dir defaults to dist, where goreleaser writes its builds)
 #
-# The pin is the `toolchain` line of go.mod. Each build in .goreleaser.yml sets GOTOOLCHAIN to the same version, so the
-# release builds with the pinned Go whatever Go the runner has. The binaries are read, never run: the arm64 one cannot run on
-# an amd64 runner.
+# The pin is the `toolchain` line of go.mod. Each build in .goreleaser.yml must set GOTOOLCHAIN to the same version
+# (check-goreleaser-pin.sh), so the release builds with the pinned Go whatever Go the runner has. The binaries are read,
+# never run: the arm64 one cannot run on an amd64 runner.
 set -euo pipefail
 
 dist=${1:-dist}
@@ -16,13 +16,8 @@ if [ -z "$pin" ]; then
   exit 1
 fi
 
-# A stale GOTOOLCHAIN in .goreleaser.yml makes the release build with another Go than the pin.
-stale=$(grep -E '^[[:space:]]*-[[:space:]]*GOTOOLCHAIN=' .goreleaser.yml | grep -v -F "GOTOOLCHAIN=$pin" || true)
-if [ -n "$stale" ]; then
-  echo ".goreleaser.yml sets a GOTOOLCHAIN other than the go.mod pin ($pin):" >&2
-  echo "$stale" >&2
-  exit 1
-fi
+# Every build must set GOTOOLCHAIN to the pin: a missing or stale line makes the release build with another Go than the pin.
+"$(dirname "$0")/check-goreleaser-pin.sh" .goreleaser.yml go.mod
 
 fail=0
 seen_amd64=0
