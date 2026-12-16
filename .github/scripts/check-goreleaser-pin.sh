@@ -78,8 +78,12 @@ awk -v pin="$pin" -v cfg="$cfg" '
     text = line; sub(/[[:space:]]+#.*$/, "", text)
     # A YAML alias or merge key pulls in text from elsewhere that this line-by-line read cannot follow: it could set
     # GOTOOLCHAIN, so it fails as unreadable rather than passing unread.
-    # An alias is an unquoted `*name` after a space, `[`, `{` or `,`, in block or flow style alike.
-    if (text ~ /(^|[[:space:][{,])\*[A-Za-z0-9_.-]/ || text ~ /(^|[[:space:]{,-])<<[[:space:]]*:/) {
+    # An alias is a `*name` that starts a node: after `- ` or `: `, or after `[`, `{` or `,` in flow style, a tag such as
+    # `!!seq ` allowed between. Quoted text is dropped first, and a `*` inside a plain value (`cp *.txt dist`) is no alias.
+    bare = text; gsub(/"[^"]*"/, "", bare); gsub(/'"'"'[^'"'"']*'"'"'/, "", bare)
+    if (bare ~ /(^[[:space:]]*-|:)[[:space:]]+(![^[:space:]]*[[:space:]]+)?\*[A-Za-z0-9_.-]/ ||
+        bare ~ /[[{,][[:space:]]*(![^[:space:]]*[[:space:]]+)?\*[A-Za-z0-9_.-]/ ||
+        bare ~ /(^|[[:space:]{,-])<<[[:space:]]*:/) {
       sub(/^[[:space:]]*/, "", text); nunread++; unread[nunread] = text; next
     }
     if (text !~ /GOTOOLCHAIN/) next

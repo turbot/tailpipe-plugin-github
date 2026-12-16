@@ -275,6 +275,20 @@ builds:
         env: !!seq *bad
 YML
 
+run "a * inside a plain or quoted value is no alias" pass "" <<'YML'
+builds:
+  - id: a
+    env:
+      - GOTOOLCHAIN=go1.26.12
+    hooks:
+      post:
+        - cmd: cp *.txt dist
+    ldflags:
+      - -s -w -X main.pattern=a *b
+      - "-X main.glob=*c"
+      - '-X main.other=[d, *e]'
+YML
+
 run "a list at column 0 under builds" pass "" <<'YML'
 builds:
 - id: a
