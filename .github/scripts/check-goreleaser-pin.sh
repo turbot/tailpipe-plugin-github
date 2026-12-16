@@ -9,8 +9,8 @@
 # a build whose own env it cannot read as `- GOTOOLCHAIN=<pin>` list lines fails too, never passes unread. A GOTOOLCHAIN
 # under a build's `overrides:` sets one target only, so it does not count as the build's pin; but goreleaser appends an
 # override's env after the build's, so it wins for that target, and it must name the pin too. Any other GOTOOLCHAIN in a
-# build that is not a `- GOTOOLCHAIN=<v>` list line fails as unreadable, as does a YAML alias or merge key inside a build
-# (it pulls in text the check cannot follow). The builds list must be indented under `builds:` or start at column 0; both
+# build that is not a `- GOTOOLCHAIN=<v>` list line fails as unreadable, as does a YAML alias of an anchor the file
+# defines (it pulls in text the check cannot follow). The builds list must be indented under `builds:` or start at column 0; both
 # read the same.
 set -euo pipefail
 
@@ -24,6 +24,18 @@ if [ -z "$pin" ]; then
 fi
 
 awk -v pin="$pin" -v cfg="$cfg" '
+  # true when s names `*<anchor>` for an anchor the first pass found, whole (not the start of a longer name)
+  function hasalias(s,    a, i, rest, nxt) {
+    for (a in anchors) {
+      rest = s
+      while ((i = index(rest, "*" a)) > 0) {
+        nxt = substr(rest, i + length(a) + 1, 1)
+        if (nxt !~ /[A-Za-z0-9_.\/-]/) return 1
+        rest = substr(rest, i + 1)
+      }
+    }
+    return 0
+  }
   function finish() {
     if (!inbuild) return
     if (found == 0) {
@@ -39,6 +51,12 @@ awk -v pin="$pin" -v cfg="$cfg" '
       bad = 1
     }
     inbuild = 0
+  }
+  # First pass: collect every anchor name (`&name`) the file defines, so the second pass knows what an alias can be.
+  NR == FNR {
+    l = $0
+    while (match(l, /&[A-Za-z0-9_.\/-]+/)) { anchors[substr(l, RSTART + 1, RLENGTH - 1)] = 1; l = substr(l, RSTART + RLENGTH) }
+    next
   }
   /^builds:[[:space:]]*(#.*)?$/ { insec = 1; next }
   insec && /^[^[:space:]#-]/ { finish(); insec = 0 }
@@ -76,16 +94,10 @@ awk -v pin="$pin" -v cfg="$cfg" '
     # Every GOTOOLCHAIN in the build must name the pin, wherever it sits: one under `overrides:` sets the Go of the targets
     # that override covers. Only one in the build'"'"'s own env list counts as the build'"'"'s pin.
     text = line; sub(/[[:space:]]+#.*$/, "", text)
-    # A YAML alias or merge key pulls in text from elsewhere that this line-by-line read cannot follow: it could set
-    # GOTOOLCHAIN, so it fails as unreadable rather than passing unread.
-    # An alias is a `*name` that starts a node: after `- ` or `: `, or after `[`, `{` or `,` in flow style, a tag such as
-    # `!!seq ` allowed between. Quoted text is dropped first, and a `*` inside a plain value (`cp *.txt dist`) is no alias.
-    bare = text; gsub(/"[^"]*"/, "", bare); gsub(/'"'"'[^'"'"']*'"'"'/, "", bare)
-    if (bare ~ /(^[[:space:]]*-|:)[[:space:]]+(![^[:space:]]*[[:space:]]+)?\*[A-Za-z0-9_.-]/ ||
-        bare ~ /[[{,][[:space:]]*(![^[:space:]]*[[:space:]]+)?\*[A-Za-z0-9_.-]/ ||
-        bare ~ /(^|[[:space:]{,-])<<[[:space:]]*:/) {
-      sub(/^[[:space:]]*/, "", text); nunread++; unread[nunread] = text; next
-    }
+    # A YAML alias pulls in text from elsewhere that this line-by-line read cannot follow: it could set GOTOOLCHAIN, so a
+    # build line naming `*<anchor>` for any anchor the file defines fails as unreadable rather than passing unread. That
+    # covers a merge key (`<<: *base`) and flow style too. An alias with no anchor is a YAML error goreleaser refuses.
+    if (hasalias(text)) { sub(/^[[:space:]]*/, "", text); nunread++; unread[nunread] = text; next }
     if (text !~ /GOTOOLCHAIN/) next
     if (text ~ /^[[:space:]]*-[[:space:]]*["'"'"']?GOTOOLCHAIN=/) {
       v = text; sub(/^[[:space:]]*-[[:space:]]*["'"'"']?/, "", v); sub(/["'"'"']?[[:space:]]*$/, "", v)
@@ -104,4 +116,4 @@ awk -v pin="$pin" -v cfg="$cfg" '
     }
     exit bad
   }
-' "$cfg"
+' "$cfg" "$cfg"

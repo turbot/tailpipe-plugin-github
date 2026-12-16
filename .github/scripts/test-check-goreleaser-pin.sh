@@ -289,6 +289,41 @@ builds:
       - '-X main.other=[d, *e]'
 YML
 
+run "a comma or brace glob in a plain value is no alias" pass "" <<'YML'
+x-a: &txt dist
+builds:
+  - id: a
+    env:
+      - GOTOOLCHAIN=go1.26.12
+    hooks:
+      post:
+        - cmd: cp {a,*.txt} dist
+    ldflags:
+      - -X main.list=x,*y
+YML
+
+run "an alias after an apostrophe in a flow override fails" fail "build a has a GOTOOLCHAIN the check cannot read" <<'YML'
+x-bad: &bad
+  - GOTOOLCHAIN=local
+builds:
+  - id: a
+    env:
+      - GOTOOLCHAIN=go1.26.12
+    overrides:
+      - {goos: linux, note: it's, env: *bad, x: 'y'}
+YML
+
+run "an alias after a stray quote in a flow override fails" fail "build a has a GOTOOLCHAIN the check cannot read" <<'YML'
+x-bad: &bad
+  - GOTOOLCHAIN=local
+builds:
+  - id: a
+    env:
+      - GOTOOLCHAIN=go1.26.12
+    overrides:
+      - {goos: linux, note: 'say "hi', env: *bad, x: "y"}
+YML
+
 run "a list at column 0 under builds" pass "" <<'YML'
 builds:
 - id: a
