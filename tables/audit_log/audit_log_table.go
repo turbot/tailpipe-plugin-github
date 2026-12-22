@@ -6,6 +6,7 @@ import (
 	"github.com/rs/xid"
 	"github.com/turbot/tailpipe-plugin-sdk/artifact_source"
 	"github.com/turbot/tailpipe-plugin-sdk/constants"
+	"github.com/turbot/tailpipe-plugin-sdk/error_types"
 	"github.com/turbot/tailpipe-plugin-sdk/row_source"
 	"github.com/turbot/tailpipe-plugin-sdk/schema"
 	"github.com/turbot/tailpipe-plugin-sdk/table"
@@ -35,6 +36,12 @@ func (t *AuditLogTable) GetSourceMetadata() ([]*table.SourceMetadata[*AuditLog],
 
 // EnrichRow implements table.Table
 func (t *AuditLogTable) EnrichRow(row *AuditLog, sourceEnrichmentFields schema.SourceEnrichment) (*AuditLog, error) {
+	// A line without a numeric @timestamp has nothing to date the row by. Reject it as a row error, which the SDK
+	// counts and carries on from, rather than dereferencing a nil pointer and ending the whole collection.
+	if row.Timestamp == nil {
+		return nil, error_types.NewRowErrorWithMessage("audit log entry has no numeric @timestamp")
+	}
+
 	row.CommonFields = sourceEnrichmentFields.CommonFields
 
 	// Record standardization
