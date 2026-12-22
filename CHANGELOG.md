@@ -1,3 +1,7 @@
+## [0.6.1] - 2026-12-22
+
+- A line in a GitHub audit log with no usable `@timestamp` no longer crashes collection for the `github_audit_log` table. It is counted as a row error and collection carries on. (#56)
+
 ## [0.6.0] - 2026-12-15
 
 ### Security
